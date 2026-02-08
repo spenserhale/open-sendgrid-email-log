@@ -9,8 +9,11 @@ export interface AccountDefinition {
 export interface CustomFieldDefinition {
   name: string;
   type: SqliteColumnType;
-  uniqueArg: string;
+  uniqueArg?: string;
+  column?: boolean;
   indexed?: boolean;
+  description?: string;
+  meta?: Record<string, unknown>;
 }
 
 export interface AuthConfig {
@@ -36,7 +39,10 @@ export interface OselConfig {
   accounts: AccountDefinition[];
   customFields: CustomFieldDefinition[];
   sync: SyncConfig;
-  webhook: { verification: boolean };
+  webhook: {
+    verification: boolean;
+    storeRawPayload?: boolean;
+  };
   api: { auth: AuthConfig };
   retention?: { days: number };
 }
@@ -49,7 +55,6 @@ export interface EventRow {
   timestamp: number;
   sg_event_id: string;
   sg_message_id: string | null;
-  url: string | null;
   reason: string | null;
   status: string | null;
   raw_payload: string | null;

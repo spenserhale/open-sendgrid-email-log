@@ -24,6 +24,39 @@ function parseIntSafe(value: string, label: string): number {
   return parsed;
 }
 
+function toJsonPath(root: 'unique_args' | 'custom_args' | 'root', key: string): string {
+  const escaped = key.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  if (root === 'root') {
+    return `$."${escaped}"`;
+  }
+  return `$."${root}"."${escaped}"`;
+}
+
+function buildJsonFilterCondition(field: CustomFieldDefinition): { condition: string; pathBindings: string[] } {
+  const key = field.uniqueArg ?? field.name;
+  const pathBindings = [toJsonPath('unique_args', key), toJsonPath('custom_args', key), toJsonPath('root', key)];
+
+  if (field.type === 'integer') {
+    return {
+      condition: `COALESCE(
+        CAST(json_extract(raw_payload, ?) AS INTEGER),
+        CAST(json_extract(raw_payload, ?) AS INTEGER),
+        CAST(json_extract(raw_payload, ?) AS INTEGER)
+      ) = ?`,
+      pathBindings,
+    };
+  }
+
+  return {
+    condition: `COALESCE(
+      CAST(json_extract(raw_payload, ?) AS TEXT),
+      CAST(json_extract(raw_payload, ?) AS TEXT),
+      CAST(json_extract(raw_payload, ?) AS TEXT)
+    ) = ?`,
+    pathBindings,
+  };
+}
+
 export function buildQuery(
   params: Record<string, string | undefined>,
   fieldDefs: CustomFieldDefinition[],
@@ -72,8 +105,16 @@ export function buildQuery(
       continue;
     }
 
+    const bindingValue = definition.type === 'integer' ? parseIntSafe(value, key) : value;
+    if (definition.column === false) {
+      const { condition, pathBindings } = buildJsonFilterCondition(definition);
+      conditions.push(condition);
+      bindings.push(...pathBindings, bindingValue);
+      continue;
+    }
+
     conditions.push(`${key} = ?`);
-    bindings.push(definition.type === 'integer' ? parseIntSafe(value, key) : value);
+    bindings.push(bindingValue);
   }
 
   const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';

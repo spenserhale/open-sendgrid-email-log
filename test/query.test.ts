@@ -3,8 +3,9 @@ import { buildQuery } from '../src/services/query';
 import type { CustomFieldDefinition } from '../src/config/types';
 
 const fields: CustomFieldDefinition[] = [
-  { name: 'site_id', type: 'integer', uniqueArg: 'site_id' },
+  { name: 'site_id', type: 'integer' },
   { name: 'campaign_type', type: 'text', uniqueArg: 'campaign_type' },
+  { name: 'tenant_id', type: 'integer', uniqueArg: 'tenant-id', column: false },
 ];
 
 describe('buildQuery', () => {
@@ -33,5 +34,11 @@ describe('buildQuery', () => {
   it('caps limit at 200', () => {
     const query = buildQuery({ account: 'marketing', limit: '9999' }, fields);
     expect(query.bindings.at(-2)).toBe(200);
+  });
+
+  it('uses JSON payload filtering for query-only fields', () => {
+    const query = buildQuery({ tenant_id: '8' }, fields);
+    expect(query.sql).toContain('json_extract(raw_payload, ?)');
+    expect(query.bindings).toEqual(['$."unique_args"."tenant-id"', '$."custom_args"."tenant-id"', '$."tenant-id"', 8, 50, 0]);
   });
 });

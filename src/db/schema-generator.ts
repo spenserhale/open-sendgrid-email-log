@@ -15,7 +15,9 @@ export function generateMigrationSql(config: OselConfig): string {
     assertIdentifier(field.name);
   }
 
-  const customColumnSql = config.customFields
+  const physicalColumns = config.customFields.filter((field) => field.column !== false);
+
+  const customColumnSql = physicalColumns
     .map((field) => `    ${field.name} ${toColumnType(field.type)}`)
     .join(',\n');
 
@@ -27,7 +29,6 @@ export function generateMigrationSql(config: OselConfig): string {
     '    timestamp       INTEGER NOT NULL',
     '    sg_event_id     TEXT NOT NULL UNIQUE',
     '    sg_message_id   TEXT',
-    '    url             TEXT',
     '    reason          TEXT',
     '    status          TEXT',
     '    raw_payload     TEXT',
@@ -39,7 +40,7 @@ export function generateMigrationSql(config: OselConfig): string {
     coreColumns.push(customColumnSql);
   }
 
-  const customIndexes = config.customFields
+  const customIndexes = physicalColumns
     .filter((field) => field.indexed !== false)
     .map((field) => `CREATE INDEX IF NOT EXISTS idx_events_${field.name} ON events(${field.name});`)
     .join('\n');

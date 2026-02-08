@@ -24,9 +24,23 @@ export function validateConfig(config: OselConfig): OselConfig {
   const customNames = new Set<string>();
   for (const field of config.customFields) {
     assert(isSqlIdentifier(field.name), `custom field '${field.name}' is not a safe SQL identifier`);
-    assert(field.uniqueArg.length > 0, `custom field '${field.name}' missing uniqueArg`);
+    const uniqueArg = field.uniqueArg ?? field.name;
+    assert(uniqueArg.length > 0, `custom field '${field.name}' has an empty uniqueArg`);
     assert(!customNames.has(field.name), `duplicate custom field name '${field.name}'`);
+    if (field.column === false && field.indexed === true) {
+      throw new Error(`Config validation error: custom field '${field.name}' cannot be indexed when column is false`);
+    }
     customNames.add(field.name);
+  }
+
+  const storeRawPayload = config.webhook.storeRawPayload === true;
+  if (!storeRawPayload) {
+    const queryOnlyField = config.customFields.find((field) => field.column === false);
+    if (queryOnlyField) {
+      throw new Error(
+        `Config validation error: custom field '${queryOnlyField.name}' uses column:false but webhook.storeRawPayload is false`,
+      );
+    }
   }
 
   assert(config.sync.batchSize > 0, 'sync.batchSize must be greater than 0');
@@ -56,5 +70,18 @@ export function validateConfig(config: OselConfig): OselConfig {
 }
 
 export function loadConfig(config: OselConfig): OselConfig {
-  return validateConfig(config);
+  const validated = validateConfig(config);
+
+  return {
+    ...validated,
+    webhook: {
+      ...validated.webhook,
+      storeRawPayload: validated.webhook.storeRawPayload === true,
+    },
+    customFields: validated.customFields.map((field) => ({
+      ...field,
+      uniqueArg: field.uniqueArg ?? field.name,
+      column: field.column !== false,
+    })),
+  };
 }

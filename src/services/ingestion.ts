@@ -12,6 +12,7 @@ const rawEventSchema = z
     reason: z.string().optional().nullable(),
     status: z.string().optional().nullable(),
     unique_args: z.record(z.string(), z.unknown()).optional().nullable(),
+    custom_args: z.record(z.string(), z.unknown()).optional().nullable(),
   })
   .passthrough();
 
@@ -26,14 +27,30 @@ function parseTimestamp(value: string | number): number | null {
   return Number.isNaN(parsed) ? null : parsed;
 }
 
-export function extractCustomFields(
-  uniqueArgs: Record<string, unknown>,
-  fieldDefs: CustomFieldDefinition[],
-): Record<string, string | number | null> {
+function resolveCustomFieldRawValue(event: ParsedSendgridEvent, field: CustomFieldDefinition): unknown {
+  const key = field.uniqueArg ?? field.name;
+  const uniqueArgs = event.unique_args && typeof event.unique_args === 'object' ? event.unique_args : undefined;
+  if (uniqueArgs && key in uniqueArgs) {
+    return uniqueArgs[key];
+  }
+
+  const customArgs = event.custom_args && typeof event.custom_args === 'object' ? event.custom_args : undefined;
+  if (customArgs && key in customArgs) {
+    return customArgs[key];
+  }
+
+  if (key in event) {
+    return event[key];
+  }
+
+  return undefined;
+}
+
+export function extractCustomFields(event: ParsedSendgridEvent, fieldDefs: CustomFieldDefinition[]): Record<string, string | number | null> {
   const extracted: Record<string, string | number | null> = {};
 
   for (const field of fieldDefs) {
-    const raw = uniqueArgs[field.uniqueArg];
+    const raw = resolveCustomFieldRawValue(event, field);
     if (raw === undefined || raw === null) {
       extracted[field.name] = null;
       continue;
@@ -60,14 +77,15 @@ interface PersistInput {
   accountKey: string;
   events: ParsedSendgridEvent[];
   fieldDefs: CustomFieldDefinition[];
+  storeRawPayload: boolean;
 }
 
-export async function persistEvents({ db, accountKey, events, fieldDefs }: PersistInput): Promise<number> {
+export async function persistEvents({ db, accountKey, events, fieldDefs, storeRawPayload }: PersistInput): Promise<number> {
   if (events.length === 0) {
     return 0;
   }
 
-  const customColumns = fieldDefs.map((field) => field.name);
+  const customColumns = fieldDefs.filter((field) => field.column !== false).map((field) => field.name);
   const columns = [
     'account_key',
     'email',
@@ -75,7 +93,6 @@ export async function persistEvents({ db, accountKey, events, fieldDefs }: Persi
     'timestamp',
     'sg_event_id',
     'sg_message_id',
-    'url',
     'reason',
     'status',
     'raw_payload',
@@ -93,9 +110,7 @@ export async function persistEvents({ db, accountKey, events, fieldDefs }: Persi
       continue;
     }
 
-    const uniqueArgs =
-      event.unique_args && typeof event.unique_args === 'object' ? event.unique_args : ({} as Record<string, unknown>);
-    const customValues = extractCustomFields(uniqueArgs, fieldDefs);
+    const customValues = extractCustomFields(event, fieldDefs);
 
     const bindings: Array<string | number | null> = [
       accountKey,
@@ -104,10 +119,9 @@ export async function persistEvents({ db, accountKey, events, fieldDefs }: Persi
       timestamp,
       String(event.sg_event_id),
       event.sg_message_id === undefined || event.sg_message_id === null ? null : String(event.sg_message_id),
-      event.url ?? null,
       event.reason ?? null,
       event.status ?? null,
-      JSON.stringify(event),
+      storeRawPayload ? JSON.stringify(event) : null,
       ...customColumns.map((column) => customValues[column]),
     ];
 

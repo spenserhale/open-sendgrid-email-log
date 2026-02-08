@@ -6,7 +6,6 @@ CREATE TABLE IF NOT EXISTS events (
     timestamp       INTEGER NOT NULL,
     sg_event_id     TEXT NOT NULL UNIQUE,
     sg_message_id   TEXT,
-    url             TEXT,
     reason          TEXT,
     status          TEXT,
     raw_payload     TEXT,

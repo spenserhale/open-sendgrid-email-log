@@ -14,7 +14,7 @@ export default defineConfig({
     },
   ],
   customFields: [
-    { name: 'site_id', type: 'integer', uniqueArg: 'site_id' },
+    { name: 'site_id', type: 'integer' },
     { name: 'campaign_type', type: 'text', uniqueArg: 'campaign_type' },
   ],
   sync: {
@@ -33,6 +33,7 @@ export default defineConfig({
   },
   webhook: {
     verification: true,
+    storeRawPayload: false,
   },
   api: {
     auth: {

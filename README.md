@@ -6,6 +6,7 @@ Cloudflare Worker service that ingests SendGrid Event Webhook payloads, stores t
 
 - `POST /webhooks/sendgrid/:accountKey` for per-account webhook ingestion
 - Optional SendGrid ECDSA signature verification per account
+- Normalized `unique_args` JSON column (from `unique_args` + `custom_args`)
 - Config-driven custom field extraction from `unique_args`/`custom_args` (or top-level event keys)
 - Optional query-only custom fields via `column: false` (no physical D1 column)
 - Optional `raw_payload` storage (`webhook.storeRawPayload`), disabled by default
@@ -26,7 +27,7 @@ Edit `osel.config.ts` to define:
 - `retention`
 
 `webhook.storeRawPayload` defaults to `false`.  
-If you define a query-only field (`column: false`), set `webhook.storeRawPayload: true` so JSON-based filtering can work.
+Query-only fields (`column: false`) still work because filters use the stored `unique_args` JSON column.
 
 ## Local development
 

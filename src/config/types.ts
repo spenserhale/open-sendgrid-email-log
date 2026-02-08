@@ -57,6 +57,7 @@ export interface EventRow {
   sg_message_id: string | null;
   reason: string | null;
   status: string | null;
+  unique_args: string;
   raw_payload: string | null;
   created_at: string;
   synced_at: string | null;

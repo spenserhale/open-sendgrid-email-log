@@ -8,11 +8,12 @@ CREATE TABLE IF NOT EXISTS events (
     sg_message_id   TEXT,
     reason          TEXT,
     status          TEXT,
+    unique_args     TEXT NOT NULL DEFAULT '{}',
     raw_payload     TEXT,
     created_at      TEXT DEFAULT (datetime('now')),
     synced_at       TEXT,
-    site_id INTEGER,
-    campaign_type TEXT
+    site_id INTEGER GENERATED ALWAYS AS (CAST(json_extract(unique_args, '$."site_id"') AS INTEGER)) STORED,
+    campaign_type TEXT GENERATED ALWAYS AS (CAST(json_extract(unique_args, '$."campaign_type"') AS TEXT)) STORED
 );
 
 CREATE INDEX IF NOT EXISTS idx_events_account_key ON events(account_key);

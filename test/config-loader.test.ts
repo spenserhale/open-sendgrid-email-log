@@ -47,22 +47,12 @@ describe('loadConfig', () => {
     expect(loaded.webhook.storeRawPayload).toBe(false);
   });
 
-  it('rejects column:false fields when raw payload storage is disabled', () => {
+  it('allows column:false fields with raw payload storage disabled', () => {
     const config = makeBaseConfig();
-    config.customFields = [{ name: 'tenant_id', type: 'integer', column: false }];
-
-    expect(() => loadConfig(config)).toThrow(
-      "custom field 'tenant_id' uses column:false but webhook.storeRawPayload is false",
-    );
-  });
-
-  it('allows column:false fields when raw payload storage is enabled', () => {
-    const config = makeBaseConfig();
-    config.webhook.storeRawPayload = true;
     config.customFields = [{ name: 'tenant_id', type: 'integer', column: false }];
 
     const loaded = loadConfig(config);
     expect(loaded.customFields[0].column).toBe(false);
-    expect(loaded.webhook.storeRawPayload).toBe(true);
+    expect(loaded.webhook.storeRawPayload).toBe(false);
   });
 });

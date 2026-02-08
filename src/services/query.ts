@@ -24,35 +24,24 @@ function parseIntSafe(value: string, label: string): number {
   return parsed;
 }
 
-function toJsonPath(root: 'unique_args' | 'custom_args' | 'root', key: string): string {
+function toJsonPath(key: string): string {
   const escaped = key.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-  if (root === 'root') {
-    return `$."${escaped}"`;
-  }
-  return `$."${root}"."${escaped}"`;
+  return `$."${escaped}"`;
 }
 
 function buildJsonFilterCondition(field: CustomFieldDefinition): { condition: string; pathBindings: string[] } {
   const key = field.uniqueArg ?? field.name;
-  const pathBindings = [toJsonPath('unique_args', key), toJsonPath('custom_args', key), toJsonPath('root', key)];
+  const pathBindings = [toJsonPath(key)];
 
   if (field.type === 'integer') {
     return {
-      condition: `COALESCE(
-        CAST(json_extract(raw_payload, ?) AS INTEGER),
-        CAST(json_extract(raw_payload, ?) AS INTEGER),
-        CAST(json_extract(raw_payload, ?) AS INTEGER)
-      ) = ?`,
+      condition: `CAST(json_extract(unique_args, ?) AS INTEGER) = ?`,
       pathBindings,
     };
   }
 
   return {
-    condition: `COALESCE(
-      CAST(json_extract(raw_payload, ?) AS TEXT),
-      CAST(json_extract(raw_payload, ?) AS TEXT),
-      CAST(json_extract(raw_payload, ?) AS TEXT)
-    ) = ?`,
+    condition: `CAST(json_extract(unique_args, ?) AS TEXT) = ?`,
     pathBindings,
   };
 }

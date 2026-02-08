@@ -36,9 +36,9 @@ describe('buildQuery', () => {
     expect(query.bindings.at(-2)).toBe(200);
   });
 
-  it('uses JSON payload filtering for query-only fields', () => {
+  it('uses unique_args JSON filtering for query-only fields', () => {
     const query = buildQuery({ tenant_id: '8' }, fields);
-    expect(query.sql).toContain('json_extract(raw_payload, ?)');
-    expect(query.bindings).toEqual(['$."unique_args"."tenant-id"', '$."custom_args"."tenant-id"', '$."tenant-id"', 8, 50, 0]);
+    expect(query.sql).toContain('json_extract(unique_args, ?)');
+    expect(query.bindings).toEqual(['$."tenant-id"', 8, 50, 0]);
   });
 });

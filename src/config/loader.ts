@@ -33,16 +33,6 @@ export function validateConfig(config: OselConfig): OselConfig {
     customNames.add(field.name);
   }
 
-  const storeRawPayload = config.webhook.storeRawPayload === true;
-  if (!storeRawPayload) {
-    const queryOnlyField = config.customFields.find((field) => field.column === false);
-    if (queryOnlyField) {
-      throw new Error(
-        `Config validation error: custom field '${queryOnlyField.name}' uses column:false but webhook.storeRawPayload is false`,
-      );
-    }
-  }
-
   assert(config.sync.batchSize > 0, 'sync.batchSize must be greater than 0');
   assert(config.sync.maxEventsPerRun > 0, 'sync.maxEventsPerRun must be greater than 0');
 

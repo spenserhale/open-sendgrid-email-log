@@ -10,6 +10,18 @@ function toColumnType(type: 'text' | 'integer'): 'TEXT' | 'INTEGER' {
   return type === 'integer' ? 'INTEGER' : 'TEXT';
 }
 
+function toJsonPath(key: string): string {
+  const escaped = key.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  return `$."${escaped}"`;
+}
+
+function toGeneratedColumnSql(field: { name: string; type: 'text' | 'integer'; uniqueArg?: string }): string {
+  const key = field.uniqueArg ?? field.name;
+  const path = toJsonPath(key).replace(/'/g, "''");
+  const castType = field.type === 'integer' ? 'INTEGER' : 'TEXT';
+  return `    ${field.name} ${toColumnType(field.type)} GENERATED ALWAYS AS (CAST(json_extract(unique_args, '${path}') AS ${castType})) STORED`;
+}
+
 export function generateMigrationSql(config: OselConfig): string {
   for (const field of config.customFields) {
     assertIdentifier(field.name);
@@ -17,9 +29,7 @@ export function generateMigrationSql(config: OselConfig): string {
 
   const physicalColumns = config.customFields.filter((field) => field.column !== false);
 
-  const customColumnSql = physicalColumns
-    .map((field) => `    ${field.name} ${toColumnType(field.type)}`)
-    .join(',\n');
+  const customColumnSql = physicalColumns.map((field) => toGeneratedColumnSql(field)).join(',\n');
 
   const coreColumns = [
     '    id              INTEGER PRIMARY KEY AUTOINCREMENT',
@@ -31,6 +41,7 @@ export function generateMigrationSql(config: OselConfig): string {
     '    sg_message_id   TEXT',
     '    reason          TEXT',
     '    status          TEXT',
+    "    unique_args     TEXT NOT NULL DEFAULT '{}'",
     '    raw_payload     TEXT',
     "    created_at      TEXT DEFAULT (datetime('now'))",
     '    synced_at       TEXT',

@@ -35,7 +35,6 @@ export function createWebhookHandler(config: OselConfig) {
         db: c.env.DB,
         accountKey: accountOrResponse.key,
         events,
-        fieldDefs: config.customFields,
         storeRawPayload: config.webhook.storeRawPayload === true,
       });
 

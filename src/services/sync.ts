@@ -14,20 +14,20 @@ function chunk<T>(items: T[], size: number): T[][] {
   return chunks;
 }
 
-function getSecret(env: WorkerEnv, secretName?: string): string {
+function getSecret(env: WorkerEnv, secretName?: string): string | null {
   if (!secretName) {
-    throw new Error('Missing secretName for auth configuration');
+    return null;
   }
 
   const value = env[secretName];
   if (typeof value !== 'string' || value.length === 0) {
-    throw new Error(`Missing secret value for '${secretName}'`);
+    return null;
   }
 
   return value;
 }
 
-function buildAuthHeaders(auth: AuthConfig, env: WorkerEnv): Headers {
+export function buildSyncAuthHeaders(auth: AuthConfig, env: WorkerEnv): Headers {
   const headers = new Headers();
 
   if (auth.type === 'none') {
@@ -35,6 +35,9 @@ function buildAuthHeaders(auth: AuthConfig, env: WorkerEnv): Headers {
   }
 
   const secret = getSecret(env, auth.secretName);
+  if (!secret) {
+    return headers;
+  }
 
   if (auth.type === 'bearer') {
     headers.set('Authorization', `Bearer ${secret}`);
@@ -48,7 +51,7 @@ function buildAuthHeaders(auth: AuthConfig, env: WorkerEnv): Headers {
   }
 
   if (!auth.headerName) {
-    throw new Error('header auth requires headerName');
+    return headers;
   }
 
   headers.set(auth.headerName, secret);
@@ -140,7 +143,7 @@ export async function runSync(env: WorkerEnv, config: OselConfig): Promise<void>
     return;
   }
 
-  const authHeaders = buildAuthHeaders(config.sync.auth, env);
+  const authHeaders = buildSyncAuthHeaders(config.sync.auth, env);
   const batches = chunk(events, config.sync.batchSize);
 
   for (const batch of batches) {

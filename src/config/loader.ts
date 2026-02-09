@@ -44,11 +44,7 @@ export function validateConfig(config: OselConfig): OselConfig {
     assert(Boolean(config.api.auth.headerName), 'api.auth.headerName is required for header auth');
   }
 
-  if (config.sync.auth.type !== 'none') {
-    assert(Boolean(config.sync.auth.secretName), 'sync.auth.secretName is required when auth type is not none');
-  }
-
-  if (config.sync.auth.type === 'header') {
+  if (config.sync.auth.type === 'header' && config.sync.auth.secretName) {
     assert(Boolean(config.sync.auth.headerName), 'sync.auth.headerName is required for header auth');
   }
 

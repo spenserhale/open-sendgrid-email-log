@@ -55,4 +55,12 @@ describe('loadConfig', () => {
     expect(loaded.customFields[0].column).toBe(false);
     expect(loaded.webhook.storeRawPayload).toBe(false);
   });
+
+  it('allows sync auth without secretName', () => {
+    const config = makeBaseConfig();
+    config.sync.auth = { type: 'bearer' };
+
+    const loaded = loadConfig(config);
+    expect(loaded.sync.auth.secretName).toBeUndefined();
+  });
 });
